@@ -9,7 +9,7 @@
 Kernschleife (Verstecken → Jagd → Infektion), Lobby/Räume/Matchmaking, Proximity-Voice + Team-Funk, Angst-System über Sound, Touch-Steuerung, Bots füllen Plätze, Hintergrund-Tab des Hosts läuft weiter.
 
 ## Dringend verbessern
-1. Charaktere sind Block-Figuren ohne Skelettanimation (größter Realismus-Mangel).
+1. ~~Charaktere sind Block-Figuren~~ → erledigt: geriggte Quaternius-Figuren mit Animationen (Gesichtsdetails fehlen noch, Mannequin-Look).
 2. Kein Host-Wechsel: verlässt der Host, endet der Raum.
 3. Clients bestimmen ihre Position selbst (Speedhacks möglich); Host prüft nur Fangdistanz und offensichtliche Teleports.
 4. Bot-Balance: untätige Überlebende sind gegen Bots nach ~2 Min. infiziert.
@@ -27,7 +27,7 @@ Verletzung/Heilung, Rundenziele über das Überleben hinaus, echte Fotostudio-As
 | three.js | Bereits Basis. Diese Runde: Bump-/Roughness-Maps aus den prozeduralen Texturen, Staubpartikel, Filmkorn. Upgrade auf neueres three.js + GLTFLoader ist Voraussetzung für echte Modelle. |
 
 ## Prioritäten (nächste Schritte)
-1. three.js aktualisieren, GLTFLoader + AnimationMixer einbauen, CC0-Charaktere (Quaternius „Universal Animation Library“ / KayKit) als GLB in `assets/characters/` (Anleitung: ASSET_IMPORT.md).
+1. Erledigt: GLTFLoader + AnimationMixer, CC0-Mannequin. Nächster Schritt: eigene Infizierten-/Jäger-Modelle (z. B. Quaternius Zombie Kit, CC0) und Kleidung als Mesh statt Farbe.
 2. Host-Wechsel: ältester verbleibender Spieler übernimmt Bots/Timer.
 3. Host prüft Bewegungsgeschwindigkeit pro Spieler statt nur Teleports.
 4. Schließbare Türen (Geräusch beim Öffnen, Jäger bricht auf).

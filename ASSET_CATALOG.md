@@ -1,10 +1,10 @@
 # Asset-Katalog
-Alle aktuell genutzten Assets werden **zur Laufzeit im Code erzeugt** (Canvas-Texturen, three.js-Geometrie, WebAudio-Synthese). Es liegen keine externen Modell-, Textur- oder Audiodateien im Repository.
+Alle aktuell genutzten Assets werden **zur Laufzeit im Code erzeugt** (Canvas-Texturen, three.js-Geometrie, WebAudio-Synthese). Ausnahme: das geriggte Charaktermodell (siehe unten).
 
 | Bereich | Umsetzung | Ort im Code |
 |---|---|---|
 | Wände, Böden, Decken, Spinde, Kisten, Schilder | Canvas-Texturen + Bump-/Roughness-Maps | `makeTextures`, `makeMats` |
-| Charaktere (Überlebende, Infizierte, Jäger) | Box/Kugel-Modelle | `mkHuman`, `mkHunter` |
+| Charaktere (Überlebende, Infizierte, Jäger) | Quaternius-Mannequin (GLB), Kleidung per Shader eingefärbt; Box-Modelle als Ersatz | `mkRigged`, `mkHumanBox`, `mkHunterBox` |
 | Requisiten (Tische, Betten, Regale, Serverracks, Rohre, Stromkästen, Kameras, Feuerlöscher, Flecken, Fallen) | Geometrie | `mk*`, `buildDetails`, `placeTrap` |
 | Sounds (Schritte, Atmen, Herzschlag, Musik, Türen, Alarm) | WebAudio-Synthese | `AU` |
 
@@ -15,3 +15,16 @@ Alle aktuell genutzten Assets werden **zur Laufzeit im Code erzeugt** (Canvas-Te
 | Animated Human Low Poly | opengameart.org (Quaternius) | CC0 | wie oben |
 | KayKit Character Animations | opengameart.org (Kay Lousberg) | CC0 | wie oben |
 | GDQuest Mannequin | github.com/gdquest-demos/godot-3d-mannequin | CC-BY 4.0 | Attribution nötig; Stil (Schaufensterpuppe) als Testobjekt denkbar |
+
+## Integriert
+| Name | Quelle | URL | Lizenz | Kommerziell | Datum | Änderungen | Pfad |
+|---|---|---|---|---|---|---|---|
+| Universal Animation Library (Standard), Mannequin + 11 Animationen (Idle, Walk, Jog, Sprint, Crouch Idle/Fwd, Jump, Punch, Hit, Death, Interact) | Quaternius, gespiegelt von J-Ponzo | https://github.com/J-Ponzo/gltf-universal-animation-library | CC0 1.0 | ja | 08.12.2026 | 35 von 46 Animationen entfernt, nachabgetastet, als GLB (989 KB) | `assets/characters/survivor.glb` (+ `LICENSE-Quaternius-UAL-CC0.txt`) |
+| GLTFLoader, SkeletonUtils (three.js r128) | three.js | https://github.com/mrdoob/three.js | MIT | ja | 08.12.2026 | keine | `lib/` |
+
+## Weitere geprüfte Quellen
+| Quelle | Lizenz | Status |
+|---|---|---|
+| github.com/hendri1202/zombie-game (Quaternius Zombie Apocalypse Kit) | CC0 laut README | Klonen aus der Bau-Umgebung fehlgeschlagen, nicht integriert |
+| Quaternius „Post Apocalypse Pack“ | teils CC-BY 3.0, teils CC0 (Version unklar) | wegen unklarer Lizenz pro Datei nicht verwendet |
+| Mixamo-Modelle (z. B. three.js Soldier/Xbot) | Adobe-Bedingungen, Weitergabe der Rohdateien eingeschränkt | nicht verwendet |
