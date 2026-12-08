@@ -28,3 +28,14 @@ Alle aktuell genutzten Assets werden **zur Laufzeit im Code erzeugt** (Canvas-Te
 | github.com/hendri1202/zombie-game (Quaternius Zombie Apocalypse Kit) | CC0 laut README | Klonen aus der Bau-Umgebung fehlgeschlagen, nicht integriert |
 | Quaternius „Post Apocalypse Pack“ | teils CC-BY 3.0, teils CC0 (Version unklar) | wegen unklarer Lizenz pro Datei nicht verwendet |
 | Mixamo-Modelle (z. B. three.js Soldier/Xbot) | Adobe-Bedingungen, Weitergabe der Rohdateien eingeschränkt | nicht verwendet |
+
+## Monster-Recherche (08.12.2026)
+| Quelle | Ergebnis | Entscheidung |
+|---|---|---|
+| Quaternius / Kenney / KayKit (Halloween, Skeletons) | CC0, aber Low-Poly bzw. Cartoon | verworfen (Stilvorgabe) |
+| Gobkit, Touhid-HZ, Ariescar (GitHub) | Low-Poly / Cartoon | verworfen |
+| mintdotgg-Repos | keine GLB-Modelle | nicht nutzbar |
+| Sketchfab-Kreaturen „The Clerk“ u. ä. | kostenpflichtig oder ohne klare kommerzielle Lizenz | verworfen (Lizenz) |
+| Poly Haven / ambientCG | keine Kreaturen; aus der Sandbox nicht erreichbar | – |
+
+Ergebnis: Es wurde kein realistisches, CC0/MIT-lizenziertes und kommerziell nutzbares Horror-Monster mit Rig gefunden. Deshalb ist das Monster prozedural auf dem vorhandenen CC0-Rig gebaut. Ein späterer Tausch gegen ein gekauftes Modell ist möglich, weil `mkMonster()` der einzige Einstiegspunkt ist.

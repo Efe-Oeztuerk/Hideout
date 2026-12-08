@@ -32,3 +32,10 @@ Verletzung/Heilung, Rundenziele über das Überleben hinaus, echte Fotostudio-As
 3. Host prüft Bewegungsgeschwindigkeit pro Spieler statt nur Teleports.
 4. Schließbare Türen (Geräusch beim Öffnen, Jäger bricht auf).
 5. CC0-Texturen (ambientCG) und Sounds (Freesound CC0) ersetzen die prozeduralen.
+
+## Host-Migration – Grenzen (P2P)
+- Die Wahl stützt sich auf Supabase Presence: Nachfolger ist der am frühesten beigetretene Spieler. Weil alle dieselbe Presence-Liste sehen, wählen alle denselben. Die Erkennung dauert so lange wie der Presence-Timeout (einige Sekunden).
+- Bei einer Netzspaltung (zwei Gruppen sehen sich nicht) können kurz zwei Hosts entstehen. Sobald sich die Presence-Listen angleichen, tritt der spätere zurück. Zustände, die in dieser Zeit entstanden, gehen verloren.
+- Was nur der alte Host kannte und noch nicht gesendet hatte, geht verloren, z. B. KI-Ziele, Abklingzeiten und laufende Events. Positionen, Rollen, Leben und Timer bleiben erhalten, weil alle Clients sie laufend empfangen.
+- Ein Host-Tab im Hintergrund wird vom Browser gedrosselt. Der Worker-Takt mildert das, garantiert aber nichts.
+- **Empfehlung für eine zuverlässige Lösung:** ein autoritativer Server, z. B. Colyseus oder ein eigener Node/WebSocket-Server auf einem dauerhaft laufenden Host wie Fly.io oder einer Render-Instanz ohne Ruhemodus. Dann gibt es keine Host-Migration mehr, keine Schummel-Möglichkeit für den Host und Reconnects über Tokens. WebRTC bliebe nur für Sprache (mit TURN-Server für strenge NATs).

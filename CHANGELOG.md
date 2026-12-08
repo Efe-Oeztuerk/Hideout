@@ -1,5 +1,33 @@
 # Änderungen
 
+## 08.12.2026 – Monster, Anlage, Verletzungen, Host-Migration
+**Monster**
+- Neues eigenständiges Monster statt Mannequin-Jäger. Es entsteht prozedural auf dem CC0-Rig: Knochen-Proportionen (lange Arme und Hals, dünner Rumpf, kleiner Kopf), Haut-Shader mit Flecken und Adern, Maul mit Zähnen, 6 leuchtende Augen, Rippen, Rückenstacheln und Krallen.
+- Animationen: Ruhe (atmend, gebeugt), langsames Gehen, Sprinten, Suchen/Lauschen (geduckt, Kopf schwenkt und zuckt), Angriff und Fang. Klick-Laute beim Suchen.
+- KI-Zustand „Lauschen“: Das Monster bleibt stehen und hört 1,6× besser.
+- Externe Monster-Modelle geprüft und verworfen, Begründung in ASSET_CATALOG.md.
+
+**Anlage**
+- Neue Karte 36×30 mit 7 neuen Bereichen: Serverraum (Racks, Summen), Kontrollzentrum (Pulte mit Monitoren), Generatorraum (Generatoren, Brummen, Sicherungskasten), OP 1 (OP-Tisch mit Leuchte), Quarantäne (Plastikvorhänge, Betten), Lager B (Hochregale) und Wartungstunnel (Rohre, rotes Licht).
+- Farbiges Licht und Schilder je Bereich.
+
+**Verletzung & Rettung** (Infection und Classic)
+- Gesund → verletzt (langsamer, Blutspur, Stöhnen) → am Boden (kriechen, 40 s bis zum Verbluten). Nur Niedergestreckte können gefangen werden.
+- Rettung durch Teamkameraden (E, 4 s, laut, riskant), Verband (H, 5 s, 1 pro Runde plus Fundstücke).
+- Bots fliehen kriechend, verbinden sich und retten Teamkameraden, wenn das Monster weit genug weg ist.
+
+**Netzwerk**
+- Host-Migration: Wahl über Presence, Übernahme von Bots, Timer und Rollen, Schutz vor zwei Hosts.
+- Wiederverbinden mit gleicher ID (sessionStorage); der Host sendet den Match-Zustand.
+- Ein verlassener Spieler wird sofort vom Bot übernommen.
+
+**Tests**
+- 35 automatische Tests, getrennt in [SIM] und [LOKAL] (echte Browser mit WebRTC und Fake-Mikrofon). Neu: Fangreichweite, Verletzungsablauf, Rettung, Verbluten, Abbruch, Wiederverbindung, Host-Ausfall, Sprachchat nah/fern, Bildschirmgrößen und GLB-Ladefehler.
+- Die Supabase-Attrappe simuliert jetzt Verbindungsabbrüche per Heartbeat.
+
+**Sonstiges**
+- Statuszeile im HUD gekürzt, damit sie auf kleinen Bildschirmen nicht umbricht.
+
 ## 08.12.2026 – Gameplay, Horror & Multiplayer-Erweiterung
 **Modi**
 - Lobby-Auswahl: *Infection* (bisher) und neu *Classic Hide & Seek*.
