@@ -22,6 +22,7 @@ h1,h2,h3{font-family:"Saira Condensed",Impact,sans-serif;margin:0;line-height:1.
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #grain{position:fixed;inset:-50%;z-index:4;pointer-events:none;opacity:.07;mix-blend-mode:overlay;animation:grn .5s steps(4) infinite}
+@keyframes vcr{0%{background-position:0 0,0 0}100%{background-position:74px 0,0 0}}
 @keyframes grn{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-1%,3%)}}
 .scr{position:fixed;inset:0;z-index:5}
 </style>
@@ -216,6 +217,7 @@ h4{font:700 18px "Saira Condensed";margin:18px 0 8px;color:var(--lamp)}
 <div id="fx" class="scr hide" style="z-index:5;pointer-events:none">
   <div id="vig" style="position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(60,0,0,.9) 100%);opacity:0"></div>
   <div id="tint" style="position:absolute;inset:0;mix-blend-mode:multiply;opacity:0"></div>
+  <div id="ventov" class="hide" style="position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.0) 0 60px,rgba(0,0,0,.55) 60px 74px),radial-gradient(ellipse at center,rgba(42,48,50,.97) 0%,#040505 70%);display:grid;place-items:end center;padding-bottom:22vh;animation:vcr .8s linear infinite"><div style="text-align:center;font:600 14px Inter;color:#cfd8d5;text-shadow:0 1px 4px #000"><div id="venttx">Du kriechst durch den Lüftungsschacht …</div><div style="width:220px;height:4px;background:rgba(255,255,255,.15);margin:8px auto 0"><i id="ventbar" style="display:block;height:100%;width:0;background:#7fc6ff"></i></div></div></div>
   <div id="slats" class="hide" style="position:absolute;inset:0;background:repeating-linear-gradient(180deg,#050607 0 26px,rgba(0,0,0,0) 26px 34px),radial-gradient(ellipse at center,rgba(0,0,0,0) 30%,#000 75%)"></div>
   <div id="flash" style="position:absolute;inset:0;opacity:0;background:#9ef05a;transition:opacity .4s"></div>
   <div id="black" style="position:absolute;inset:0;background:#000;opacity:0;transition:opacity .6s"></div>
@@ -534,10 +536,37 @@ function buildWorld(key){
   rain.pts=new T.Points(g,new T.PointsMaterial({color:0x8fa3b0,size:.04,transparent:true,opacity:.55}));W.add(rain.pts)}else rain=null;
  // Fußspuren
  fpMesh=new T.InstancedMesh(new T.PlaneGeometry(.13,.28).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xff7a2a,transparent:true,opacity:.85,fog:false}),400);fpMesh.count=0;W.add(fpMesh);
- buildNav();fixAps();
+ buildNav();fixAps();makeVents();
 }
 function inProp(x,z,m=.36){for(const p of props)if(x>p.minx-m&&x<p.maxx+m&&z>p.minz-m&&z<p.maxz+m)return true;return false}
 function fixAps(){for(const s of spots){if(s.type==='locker')continue;let best=null;for(let i=0;i<16;i++){const a=i/16*Math.PI*2;for(const r of[1.25,1.5,1.0]){const x=s.x+Math.cos(a)*r,z=s.z+Math.sin(a)*r;const [cx,cz]=cell(x,z);if(!walk(cx,cz)||isWall(cx,cz)||inProp(x,z))continue;best=new V3(x,0,z);break}if(best)break}if(best)s.ap=best}}
+/* ---------- Lüftungsschächte: nur für Überlebende ---------- */
+let vents=[];
+function ventEnd(x,y){const ds=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>isWall(x+a,y+b)&&ch(x,y)==='.');if(!ds.length)return null;const [a,b]=ds[0],p=cc(x,y);
+ const pos=new V3(p.x+a*(CS/2-.02),0,p.z+b*(CS/2-.02)),ap=new V3(p.x+a*(CS/2-.75),0,p.z+b*(CS/2-.75));if(inProp(ap.x,ap.z,.3))return null;return {x,y,pos,ap,dir:new V3(a,0,b)}}
+function makeVents(){vents=[];const cand=indoorCells.map(([x,y])=>ventEnd(x,y)).filter(Boolean);const used=[];
+ for(let t=0;t<300&&vents.length<4;t++){const a=pick(cand),b=pick(cand);if(!a||!b||a===b)continue;const d=a.pos.distanceTo(b.pos);if(d<12||d>32)continue;
+  const pth=path(a.x,a.y,b.x,b.y);if(!pth||pth.length<d/CS+3)continue;if(used.some(u=>u.pos.distanceTo(a.pos)<6||u.pos.distanceTo(b.pos)<6))continue;used.push(a,b);
+  const v={i:vents.length,a,b,len:d,block:0};[a,b].forEach(e=>{e.v=v;e.g=mkVentMesh(e)});vents.push(v)}}
+function mkVentMesh(e){const g=new T.Group();g.position.copy(e.pos);g.rotation.y=Math.atan2(-e.dir.x,-e.dir.z);W.add(g);
+ const dk=new T.MeshStandardMaterial({color:0x050606,roughness:1}),fr=mat(0x5d666a,{roughness:.45,metalness:.7});
+ bx(dk,.86,.62,.06,0,.36,.0,g);bx(fr,.92,.05,.07,0,.69,.01,g);bx(fr,.92,.05,.07,0,.04,.01,g);bx(fr,.05,.66,.07,-.45,.36,.01,g);bx(fr,.05,.66,.07,.45,.36,.01,g);
+ const grate=new T.Group();grate.position.set(-.43,0,.04);g.add(grate);for(let i=0;i<6;i++)bx(fr,.84,.035,.02,.43,.12+i*.095,0,grate);
+ const x1=bx(new T.MeshStandardMaterial({color:0x220000,emissive:0xff2010,emissiveIntensity:1.5}),.7,.05,.02,0,.36,.06,g);x1.rotation.z=.6;const x2=bx(x1.material,.7,.05,.02,0,.36,.06,g);x2.rotation.z=-.6;x1.visible=x2.visible=false;
+ e.grate=grate;e.x=[x1,x2];return g}
+function focusVent(c){const fw=new V3(-Math.sin(c.yaw),0,-Math.cos(c.yaw));let best=null,bs=.5;for(const v of vents)for(const e of[v.a,v.b]){const d=e.ap.distanceTo(c.pos);if(d>1.7)continue;const s=e.pos.clone().sub(c.pos).setY(0).normalize().dot(fw)-d*.1;if(s>bs){bs=s;best=e}}return best}
+function startVent(c,e,net){const v=e.v;if(c.side!=='surv'||v.block>G2.el||(c.ventCd||0)>0)return false;const to=e===v.a?v.b:v.a;if(c.spot)leaveSpot(c);
+ c.vent={v,from:e,to,t:0,dur:clamp(v.len/2.6,4,10),nT:.8};c.crouch=true;c.vel.set(0,0,0);e.grate.rotation.y=-1.2;AU.clank(e.pos.clone().setY(.4),c.isMe?.4:.5);noise(e.ap,9,c);
+ if(c.isMe){$('#ventov').classList.remove('hide');tCrouch=false}if(!net&&!c.remote)nsend({t:'fx',a:'vent',i:v.i,e:e===v.a?0:1,v:c.id,s:1},1);return true}
+function tickVent(c,dt){const V=c.vent;V.t+=dt;const k=clamp(V.t/V.dur,0,1);c.pos.lerpVectors(V.from.ap,V.to.ap,k);c.moving=false;
+ V.nT-=dt;if(V.nT<=0){V.nT=R(.9,1.5);noise(c.pos,7,c);const p=c.pos.clone().setY(2.6);if(c.isMe)AU.clank(null,.12);else if(me&&p.distanceTo(me.pos)<14){AU.clank(p,.3);if(me.hunt&&!G2.capV){G2.capV=4;caption('Etwas kriecht im Schacht',p)}soundMark(p,'#7fc6ff',.8)}}
+ if(c.isMe){$('#ventbar').style.width=(k*100)+'%';$('#venttx').textContent=`Du kriechst durch den Lüftungsschacht … ${Math.ceil(V.dur-V.t)} s`}
+ if(k>=1)endVent(c)}
+function endVent(c,net){const V=c.vent;if(!V)return;c.vent=null;c.pos.copy(V.to.ap);c.yaw=Math.atan2(V.to.dir.x,V.to.dir.z);c.slow=2.5;c.st=Math.max(0,c.st-30);c.ventCd=25;
+ V.to.grate.rotation.y=-1.3;AU.clank(V.to.pos.clone().setY(.4),.9);noise(V.to.ap,13,c);burst(V.to.pos.clone().add(V.to.dir.clone().multiplyScalar(-.3)),0xb8b0a0,25,2,.4);
+ if(c.isMe){$('#ventov').classList.add('hide');feed('Steif vom Kriechen: kurz verlangsamt');toast('Raus aus dem Schacht. Der Lärm war laut!')}else if(me&&me.side==='surv'&&V.to.pos.distanceTo(me.pos)<14)caption('Ein Lüftungsgitter scheppert',V.to.pos);
+ if(!net&&!c.remote)nsend({t:'fx',a:'vent',i:V.v.i,e:V.to===V.v.a?0:1,v:c.id,s:0},1)}
+function blockVent(e){const v=e.v;fx({a:'vblock',i:v.i})}
 function addProp(minx,maxx,minz,maxz,under,h=2,opq){const p={minx,maxx,minz,maxz,under,h};props.push(p);return p}
 function mkLamp(x,z,col,flick,emerg,yy=WH){const g=new T.Group();
  const em=new T.MeshStandardMaterial({color:0x222222,emissive:col,emissiveIntensity:emerg?1.2:2});
@@ -819,7 +848,7 @@ function startMatch(cfg){
  if(me.kind==='surv')me.abs=[...P.ab];
  $('#menu').classList.add('hide');$('#pfbadge').classList.add('hide');$('#lobby').classList.add('hide');$('#results').classList.add('hide');$('#pan').classList.add('hide');$('#pause').classList.add('hide');
  $('#hud').classList.remove('hide');$('#fx').classList.remove('hide');$('#touch').classList.toggle('hide',!TOUCH);$('#tteam').classList.toggle('hide',!NET.on);$('#tmic').classList.toggle('hide',!NET.on);G2.cine=null;fxl.forEach(e=>e.o.parent&&e.o.parent.remove(e.o));fxl=[];
- $('#black').style.opacity=me.kind==='hunter'?.94:0;$('#slats').classList.add('hide');$('#tint').style.opacity=0;$('#flash').style.opacity=0;cv.style.filter='';
+ $('#black').style.opacity=me.kind==='hunter'?.94:0;$('#slats').classList.add('hide');$('#ventov').classList.add('hide');$('#tint').style.opacity=0;$('#flash').style.opacity=0;cv.style.filter='';
  me.flashOn=me.kind==='surv';pvLight.intensity=0;
  buildAbs();updRole();big(me.kind==='hunter'?'Du bist der Jäger':'Versteck dich',me.kind==='hunter'?'Die Überlebenden haben 20 Sekunden Vorsprung.':'20 Sekunden, bevor die Jagd beginnt.',3);
  applyQ();lockPointer();try{document.activeElement&&document.activeElement.blur()}catch(e){}tCrouch=false;tSprint=false;$$('#tbtn button').forEach(b=>b.classList.remove('on'));
@@ -858,6 +887,8 @@ function applyFx(m){const p=new V3(m.x||0,0,m.z||0),v=m.v?byId(m.v):null,by=m.by
  case 'trapHit':{const t=traps.find(o=>o.id===m.id);if(t&&t.on){t.on=false;W.remove(t.g)}if(!v)break;burst(v.pos,0xff3a20,50,4,.3);wave(v.pos,0xff3a20,8,1.1);v.marked=4;noise(v.pos,30,null);AU.alarm(v.isMe?null:v.pos.clone().setY(.3));
   if(auth)chars.forEach(h=>{if(h.hunt)botInvestigate(h,v.pos)});if(v.isMe){feed('Du bist in eine Falle getreten');fear=1}else if(me&&me.hunt){marker(v.pos,0xff4433,3);feed(`Falle ausgelöst: <b>${esc(v.name)}</b>`)}else caption('Alarm',v.pos);break}
  case 'fear':wave(p,0xff2a1a,20,1.4,1);wave(p,0xff2a1a,20,1.2);chars.forEach(o=>{if(o.side==='surv'&&o.pos.distanceTo(p)<20){if(o.bot&&!o.remote)o.panic=4;if(o.isMe){fear=1;caption('Ein Schrei hallt durch die Gänge',p)}}});AU.growl(p.clone().setY(1.8));break;
+ case 'vent':{const vv=vents[m.i];if(!vv||!v)break;const e=m.e?vv.b:vv.a;if(m.s){if(!v.vent)startVent(v,e,1)}else{if(v.vent)endVent(v,1);else{AU.clank(e.pos.clone().setY(.4),.9);burst(e.pos,0xb8b0a0,20,2,.4)}}break}
+ case 'vblock':{const vv=vents[m.i];if(!vv)break;vv.block=G2.el+20;[vv.a,vv.b].forEach(e=>{e.x.forEach(o=>o.visible=true);e.grate.rotation.y=0});AU.clank(vv.a.pos.clone().setY(.4),.8);if(me&&me.side==='surv'&&(vv.a.pos.distanceTo(me.pos)<14||vv.b.pos.distanceTo(me.pos)<14))caption('Ein Schacht wird verriegelt',vv.a.pos);break}
  case 'mark':if(v){v.marked=10;burst(v.pos,0xc8ff5a,30,2,2);if(auth)chars.forEach(h=>{if(h.hunt)botInvestigate(h,v.pos)});if(me&&me.hunt)feed(`<b>${esc(v.name)}</b> markiert`)}break;
  }}
 let fxl=[];
@@ -881,7 +912,7 @@ let noises=[];
 function noise(p,r,src){noises.push({p:p.clone(),r,t:.25,src})}
 
 /* ---------- Bewegung & Kollision ---------- */
-function collide(c){if(c.spot)return;const r=.33;const [cx,cz]=cell(c.pos.x,c.pos.z);
+function collide(c){if(c.spot||c.vent)return;const r=.33;const [cx,cz]=cell(c.pos.x,c.pos.z);
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=cx+dx,y=cz+dy;if(isWall(x,y))pushOut(c,x*CS,x*CS+CS,y*CS,y*CS+CS,r)}
  for(const p of props){if(p.under&&c.crouch)continue;if(c.pos.x<p.minx-1||c.pos.x>p.maxx+1||c.pos.z<p.minz-1||c.pos.z>p.maxz+1)continue;pushOut(c,p.minx,p.maxx,p.minz,p.maxz,r)}}
 function pushOut(c,x0,x1,z0,z1,r){const nx=clamp(c.pos.x,x0,x1),nz=clamp(c.pos.z,z0,z1),dx=c.pos.x-nx,dz=c.pos.z-nz,d2=dx*dx+dz*dz;if(d2>=r*r)return;
@@ -889,7 +920,7 @@ function pushOut(c,x0,x1,z0,z1,r){const nx=clamp(c.pos.x,x0,x1),nz=clamp(c.pos.z
 function underOK(c){if(!c.crouch)return true;for(const p of props)if(p.under&&c.pos.x>p.minx-.3&&c.pos.x<p.maxx+.3&&c.pos.z>p.minz-.3&&c.pos.z<p.maxz+.3)return false;return true}
 function speedOf(c,run){let s=c.crouch?1.65:run?c.runS:c.walkS;if(c.buffs.adrenaline>0)s*=1.38;if(c.buffs.hsprint>0||c.buffs.isprint>0)s*=1.32;if(c.slow>0)s*=.5;if(c.pBoost>0)s*=1.25;return s}
 function moveChar(c,dx,dz,run,dt){
- if(c.freeze>0||c.spot){c.moving=false;return}
+ if(c.freeze>0||c.spot||c.vent){c.moving=false;return}
  const l=Math.hypot(dx,dz);let sp=0;
  if(l>.01){dx/=l;dz/=l;run=run&&c.st>2&&!c.crouch&&!c.exh;sp=speedOf(c,run)*Math.min(1,l)}else run=false;
  const k=Math.min(1,dt*10);c.vel.x=lerp(c.vel.x,dx*sp,k);c.vel.z=lerp(c.vel.z,dz*sp,k);
@@ -915,9 +946,10 @@ function tickSinds(dt){const r=Math.min(innerWidth,innerHeight)*.36;for(const i 
 
 /* ---------- Wahrnehmung ---------- */
 function visibleTo(h,t){
- if(!t.alive||t.side!=='surv'||t.cloak>0)return 0;const d=h.pos.distanceTo(t.pos);
+ if(!t.alive||t.side!=='surv'||t.cloak>0||t.inVent||t.vent)return 0;const d=h.pos.distanceTo(t.pos);
  const close=(h.crouch||h.state==='search')?1.6:1.05;
  if(!t.spot&&t.crouch&&!underOK(t))return d<close&&!t.moving?1:(d<2.2&&t.moving?1:0);
+ if(t.vent)return 0;
  if(t.spot){if(t.spot.type==='locker')return 0;if(t.spot.type==='under')return d<close?1:0;if(t.spot.type==='curtain')return (d<1.4||(t.moving&&d<4))&&los(h.pos.x,h.pos.z,t.pos.x,t.pos.z)?1:0}
  let max=21;if(t.crouch)max*=.55;if(t.flashOn)max*=1.6;if(!lit(t.pos.x,t.pos.z)&&!t.flashOn)max*=.62;const [cx,cz]=cell(t.pos.x,t.pos.z);if(outdoor[cz][cx])max*=.8;if(t.marked>0)max=40;
  if(d>max)return 0;const fw=new V3(-Math.sin(h.yaw),0,-Math.cos(h.yaw)),dir=t.pos.clone().sub(h.pos).normalize();
@@ -938,7 +970,7 @@ const HIDE_MAX={locker:22,under:30,curtain:26};
 function enterSpot(c,s){if(c.isMe&&(s.cool||0)>G2.el){toast('Dieses Versteck ist noch zu riskant. Such dir ein anderes.');return false}s.occ=c;c.spot=s;c.pos.set(s.x,0,s.z);c.crouch=s.type==='under';c.hideT=0;if(s.type==='locker'){s.open=.6;AU.clank(new V3(s.x,1,s.z),c.isMe?.35:.4);noise(c.pos,c.isMe?7:6,c);c.yaw=Math.atan2(-s.face.x,-s.face.z)}c.model&&(c.model.visible=!c.isMe&&s.type!=='locker')}
 function leaveSpot(c,forced){const s=c.spot;if(!s)return;s.occ=null;c.spot=null;if(c.isMe){$('#slats').classList.add('hide');if(s.type==='under'){tCrouch=false}}if(forced){s.cool=G2.el+25;noise(s.ap,13,c)}c.pos.copy(s.ap);if(s.type==='locker'){s.open=.7;AU.clank(new V3(s.x,1,s.z),.35)}c.crouch=false;if(!c.isMe)c.model.visible=true;collide(c)}
 function survBot(c,dt){
- if(c.freeze>0)return;
+ if(c.freeze>0||c.vent)return;
  if(!c.spot){c.stuckT+=dt;if(c.stuckT>2.5){if(c.pos.distanceTo(c.lastP)<.35&&c.path){c.path=null;c.wT=0;if(c.state==='hide')c.state='wander'}c.lastP.copy(c.pos);c.stuckT=0}}
  let threat=null,td=1e9;for(const h of chars)if(h.hunt&&(G2.t>=G2.prep)){const d=h.pos.distanceTo(c.pos);if(d<td&&(d<4||(d<16&&los(c.pos.x,c.pos.z,h.pos.x,h.pos.z)))){td=d;threat=h}}
  if(c.panic>0&&!threat){threat=chars.find(h=>h.hunt)}
@@ -947,7 +979,9 @@ function survBot(c,dt){
    if(threat){c.state='flee';c.stTimer=0}else{const s=farSpot(c);if(s){c.state='hide';c.hT=-6;c.tSpot=s;goNear(c,s.ap)}else c.state='wander'}}return}
  // Power-ups mitnehmen
  if(c.state==='wander'&&!c.path)randomGoal(c);
- if(threat&&c.state!=='flee'){c.hT=0;c.state='flee';c.stTimer=0;c.path=null}
+ if(threat&&c.state!=='flee'&&c.state!=='vent'){c.hT=0;c.state='flee';c.stTimer=0;c.path=null}
+ if(c.state==='vent'){const e=c.tVent;c.hT=(c.hT||0)+dt;if(!e||e.v.block>G2.el||c.hT>8){c.state='flee';c.hT=0;return}if(followPath(c,true,dt,e.ap)||c.pos.distanceTo(e.ap)<.6){c.hT=0;c.state='wander';c.path=null;startVent(c,e)}return}
+ if(c.state==='flee'&&threat&&(c.ventCd||0)<=0&&!c.vent){let be=null,bd=6;for(const v of vents){if(v.block>G2.el)continue;for(const e of[v.a,v.b]){const d=e.ap.distanceTo(c.pos);if(d<bd&&e.ap.distanceTo(threat.pos)>d+1){bd=d;be=e}}}if(be&&Math.random()<.7){c.state='vent';c.tVent=be;c.hT=0;goNear(c,be.ap);return}}
  if(c.state==='flee'){c.stTimer+=dt;
   if(!c.path||c.pi>=c.path.length||c.stTimer%1.5<dt){let best=null,bs=-1e9;const [mx,mz]=cell(c.pos.x,c.pos.z);const tp=threat?threat.pos:c.pos;
    for(let i=0;i<14;i++){const [x,y]=pick(walkCells);const dc=Math.hypot(x-mx,y-mz);if(dc>9)continue;const p=cc(x,y);const s=p.distanceTo(tp)-dc*.8+R(0,3);if(s>bs){bs=s;best=[x,y]}}if(best)goTo(c,best[0],best[1])}
@@ -987,6 +1021,7 @@ function huntBot(c,dt){
    if(c.seenHide&&c.pos.distanceTo(c.seenHide.ap)<1.4){openSpot(c,c.seenHide,1);c.seenHide=null}
    if(arrived||c.lostT>6){c.state='search';c.sList=spots.filter(s=>s.ap.distanceTo(c.last)<9).sort(()=>Math.random()-.5).slice(0,2);c.path=null;c.stTimer=14}}
   return}
+ if(c.state==='search'||c.state==='invest'){for(const v of vents){if(v.block>G2.el)continue;for(const e of[v.a,v.b])if(e.ap.distanceTo(c.pos)<2.2&&Math.random()<dt*.35){blockVent(e);break}}}
  if(c.state==='search'){c.stTimer-=dt;const s=c.sList&&c.sList[0];
   if(!s||c.stTimer<=0){c.state='wander';c.path=null;return}
   if(!c.path)goNear(c,s.ap);if(followPath(c,false,dt,s.ap)||c.pos.distanceTo(s.ap)<1.2){openSpot(c,s,.3);c.sList.shift();c.path=null}return}
@@ -1004,6 +1039,7 @@ function openSpot(h,s,p){const si=spots.indexOf(s);if(s.type==='under'&&me&&h.po
 function grab(h,t,net){if(t.freeze>0||t.side!=='surv')return;
  if(NET.on&&!net){if(!NET.host){nsend({t:'grabReq',h:h.id,v:t.id},1);return}nsend({t:'grab',h:h.id,v:t.id},1)}
  if(t.spot)leaveSpot(t);if(t.isMe)$('#slats').classList.add('hide');
+ if(t.vent)return;
  t.freeze=1.2;h.freeze=1.0;h.lunge=1;t.grabber=h;h.yaw=Math.atan2(-(t.pos.x-h.pos.x),-(t.pos.z-h.pos.z));t.yaw=h.yaw+Math.PI;t.grabT=1.2;
  if(me&&(t.isMe||h.isMe))G2.cine={t:2.6,a:t,b:h,ang:me.yaw+1.2};
  const p=t.pos.clone().setY(1.2);AU.noise({f:900,dur:.4,v:.6,pos:t.isMe?null:p});AU.tone({f:160,f2:60,type:'sawtooth',dur:.5,v:.2,pos:t.isMe?null:p});
@@ -1053,8 +1089,9 @@ function attack(){if(!me.hunt||me.freeze>0||G2.t<G2.prep)return;if(me.atkCd>0)re
  const fw=new V3(-Math.sin(me.yaw),0,-Math.cos(me.yaw));let best=null,bd=2.1;
  for(const t of chars){if(t.side!=='surv'||t.freeze>0)continue;if(t.spot&&t.spot.type==='locker')continue;const d=t.pos.distanceTo(me.pos),dir=t.pos.clone().sub(me.pos).setY(0).normalize();if(d<bd&&(dir.dot(fw)>.45||d<.9)&&los(me.pos.x,me.pos.z,t.pos.x,t.pos.z)){bd=d;best=t}}
  if(best){if(best.spot)leaveSpot(best);grab(me,best)}}
-function interact(){if(me.freeze>0)return;
+function interact(){if(me.freeze>0||me.vent)return;
  if(me.spot){leaveSpot(me);$('#slats').classList.add('hide');return}
+ const ve=focusVent(me);if(ve){if(me.side==='surv'){if(ve.v.block>G2.el)toast('Dieser Schacht ist verriegelt');else if((me.ventCd||0)>0)toast(`Du bist noch außer Atem (${Math.ceil(me.ventCd)} s)`);else startVent(me,ve)}else if(G2.t>=G2.prep){if(ve.v.block>G2.el)toast('Schon verriegelt');else{blockVent(ve);toast('Schacht für 20 s verriegelt')}}return}
  const s=focusSpot();if(!s)return;
  if(me.side==='surv'){if(s.occ)return;if(enterSpot(me,s)===false)return;if(s.type==='under'){me.crouch=true;tCrouch=true}if(s.type==='locker')$('#slats').classList.remove('hide')}
  else if(s.type==='locker'||s.type==='curtain'){openSpot(me,s,1)}}
@@ -1113,6 +1150,7 @@ function update(dt){
   for(const k in c.cds)if(c.cds[k]>0)c.cds[k]-=dt;for(const k in c.buffs)if(c.buffs[k]>0)c.buffs[k]-=dt;
   ['freeze','slow','cloak','pBoost','pStam','pSil','panic','marked','lunge'].forEach(k=>{if(c[k]>0)c[k]-=dt*(k==='lunge'?3:1)});
   if(c.infT>0){c.infT-=dt;if(c.infT<=0)infect(c.infBy,c)}
+  if(c.vent&&!c.remote)tickVent(c,dt);if(c.ventCd>0)c.ventCd-=dt;
   if(!c.isMe&&!c.remote&&!c.spot&&c.freeze<=0)collide(c);
   // Fallen
   if(c.side==='surv'&&!c.spot&&!c.remote)for(const t of traps)if(t.on&&t.p.distanceTo(c.pos)<.6){c.slow=3;fx({a:'trapHit',id:t.id,v:c.id})}
@@ -1135,7 +1173,8 @@ function update(dt){
  for(const s of spots)if(s.type==='locker'){s.open=Math.max(0,s.open-dt*.8);s.door.rotation.y=-Math.min(1,s.open)*1.7}
  // Fallen-LED
  traps.forEach(t=>{if(t.on){const on=Math.sin(G2.el*6+t.p.x)>.4;t.led.visible=on;t.glow.material.opacity=(me&&me.side==='surv'&&t.p.distanceTo(me.pos)<9?.32:.14)*(on?1:.6)}});
- tickFx(dt);if(me)tickSinds(dt);
+ tickFx(dt);if(me)tickSinds(dt);G2.capV=Math.max(0,(G2.capV||0)-dt);
+ for(const v of vents)for(const e of[v.a,v.b]){e.grate.rotation.y=lerp(e.grate.rotation.y,0,dt*2);if(v.block&&v.block<G2.el){v.block=0;e.x.forEach(o=>o.visible=false)}}
  // Lampen
  for(const l of lamps){let v=l.emerg?(out?.7+.3*Math.sin(G2.el*4):.25):(out?0:1);if(l.flick&&!out){const n=Math.sin(G2.el*13+l.ph)*Math.sin(G2.el*7.3+l.ph*2)+Math.sin(G2.el*.7+l.ph);v=n>1.1?.15:n>.9?.5:1;if(n>1.1&&Math.random()<dt*2&&me.pos.distanceTo(new V3(l.x,0,l.z))<10)AU.noise({f:5000,type:'highpass',dur:.05,v:.06,pos:new V3(l.x,l.y,l.z)})}
   l.lv=v;l.em.emissiveIntensity=(l.emerg?1.3:2.2)*v}
@@ -1166,6 +1205,7 @@ function animChar(c,dt){const m=c.model;if(!m)return;m.position.set(c.pos.x,(c.y
  if(!(c.morph>0))m.scale.set(1,c.crouch?.62:1,1);if(c.freeze>0&&c.side==='surv'){m.position.x+=R(-.03,.03);m.position.z+=R(-.03,.03)}
  animExtras(c,m)}
 function animExtras(c,m){
+ if((c.vent||c.inVent)&&!c.isMe){m.visible=false;if(c.tag)c.tag.visible=false;if(c.beam)c.beam.visible=false;return}
  if(c.cloak>0&&!c.isMe)m.visible=Math.random()<.15&&!c.spot;else if(!c.isMe)m.visible=!(c.spot&&c.spot.type==='locker');
  if(c.beam){c.beam.visible=!!c.flashOn&&!c.spot&&c.side==='surv';c.beam.rotation.x=-(c.pitch||0)}
  if(!c.isMe&&!c.bot){if(!c.spk){c.spk=new T.Sprite(new T.SpriteMaterial({map:spkTex,depthTest:false,transparent:true,fog:false}));c.spk.scale.set(.38,.38,1);c.spk.renderOrder=999;W.add(c.spk)}c.spk.visible=!!c.spkVis&&!(c.spot&&c.spot.type==='locker');c.spk.position.set(c.pos.x,(c.kind==='hunter'?2.95:2.45)*(c.crouch?.7:1),c.pos.z);if(c.spk.visible)c.spk.material.opacity=.6+.4*Math.sin(G2.el*10)}
@@ -1195,6 +1235,7 @@ function camFree(ax,az,ay,bx_,bz,by){let ok=1;const n=10;for(let i=1;i<=n;i++){c
 function updateCamera(dt){
  const c=me;let eye=c.crouch?.82:(c.kind==='hunter'?2.0:1.62);c.eyeY=lerp(c.eyeY||eye,eye,dt*10);
  const cine=G2.cine&&G2.cine.t>0?G2.cine:null;if(cine)cine.t-=dt;
+ if(c.vent){const d=c.vent.to.ap.clone().sub(c.vent.from.ap);cam.position.set(c.pos.x,.45+Math.sin(G2.el*6)*.03,c.pos.z);cam.rotation.set(0,Math.atan2(-d.x,-d.z),Math.sin(G2.el*3)*.03,'YXZ');if(vm)vm.visible=false;c.model.visible=false;flash.intensity=0;return}
  if(cine||(camTP&&!(c.spot&&c.spot.type==='locker'))){
   let tx,ty,tz,lx,ly,lz;
   if(cine){const mx=(cine.a.pos.x+cine.b.pos.x)/2,mz=(cine.a.pos.z+cine.b.pos.z)/2;cine.ang+=dt*.55;const r=3.4;tx=mx+Math.sin(cine.ang)*r;tz=mz+Math.cos(cine.ang)*r;ty=2.3;lx=mx;ly=1.2;lz=mz}
@@ -1224,7 +1265,7 @@ function updateHUD(){
  $('#stat').textContent=parts.join(' · ');
  const hb=$('#hidebar');if(me.spot){const mx=HIDE_MAX[me.spot.type],l=clamp(1-me.hideT/mx,0,1);hb.style.display='block';hb.firstElementChild.style.width=(l*100)+'%';hb.classList.toggle('lo',l<.3)}else hb.style.display='none';
  $$('#abs .ab').forEach(el=>{const a=el.dataset.a,cd=me.cds[a]||0,A=AB[a];el.querySelector('.o').style.setProperty('--p',(cd>0?cd/A.cd*100:0)+'%');el.classList.toggle('rdy',cd<=0);el.classList.toggle('act',(me.buffs[a]||0)>0)});
- let h='';if(G2.t>=G2.prep||me.side==='surv'){if(me.spot)h=`<kbd>${TOUCH?'Aktion':'E'}</kbd>Versteck verlassen`;else{const sp=focusSpot();if(sp){if(me.side==='surv'&&!sp.occ)h=`<kbd>${TOUCH?'Aktion':'E'}</kbd>${sp.type==='locker'?'In Spind verstecken':sp.type==='under'?'Darunter kriechen':'Hinter Vorhang verstecken'}`;else if(me.hunt&&sp.type!=='under')h=`<kbd>${TOUCH?'Aktion':'E'}</kbd>${sp.type==='locker'?'Spind aufreißen':'Vorhang durchsuchen'}`}}}
+ let h='';const ve=!me.spot&&!me.vent&&focusVent(me);if(me.vent)h='';else if(ve){const k=`<kbd>${TOUCH?'Aktion':'E'}</kbd>`;h=me.side==='surv'?(ve.v.block>G2.el?'Schacht verriegelt':(me.ventCd||0)>0?`Noch außer Atem (${Math.ceil(me.ventCd)} s)`:k+'In den Lüftungsschacht kriechen'):(G2.t>=G2.prep?(ve.v.block>G2.el?'Schacht verriegelt':k+'Schacht verriegeln (20 s)'):'')}else if(G2.t>=G2.prep||me.side==='surv'){if(me.spot)h=`<kbd>${TOUCH?'Aktion':'E'}</kbd>Versteck verlassen`;else{const sp=focusSpot();if(sp){if(me.side==='surv'&&!sp.occ)h=`<kbd>${TOUCH?'Aktion':'E'}</kbd>${sp.type==='locker'?'In Spind verstecken':sp.type==='under'?'Darunter kriechen':'Hinter Vorhang verstecken'}`;else if(me.hunt&&sp.type!=='under')h=`<kbd>${TOUCH?'Aktion':'E'}</kbd>${sp.type==='locker'?'Spind aufreißen':'Vorhang durchsuchen'}`}}}
  $('#hint').innerHTML=h}
 
 /* ---------- Rundenende ---------- */
@@ -1306,7 +1347,7 @@ function openPanel(k){AU.init();AU.ui();const p=$('#pan');p.classList.remove('hi
   <h4>Steuerung</h4>${sl('ssens','Empfindlichkeit',.2,3,.05,S.sens)}
   <h4>Barrierefreiheit</h4><div class="row"><label>Geräusche als Richtungs-Pfeile anzeigen</label><div class="seg" id="svis"><button data-v="1" class="${S.svis?'on':''}">An</button><button data-v="0" class="${S.svis?'':'on'}">Aus</button></div></div><div class="row"><label>Geräusch-Untertitel mit Richtung</label><div class="seg" id="scap"><button data-v="1" class="${S.caps?'on':''}">An</button><button data-v="0" class="${S.caps?'':'on'}">Aus</button></div></div>`}
  else if(k==='help'){h=`<h2>Steuerung</h2><p class="sub">Überleben heißt: nicht gesehen werden. Rennen ist laut, Licht verrät dich, Ducken im Dunkeln macht dich fast unsichtbar.</p>
-  <div class="keys"><kbd>W A S D</kbd><span>Bewegen</span><kbd>Maus</kbd><span>Umsehen (ins Bild klicken)</span><kbd>Shift</kbd><span>Sprinten (kostet Ausdauer)</span><kbd>C</kbd><span>Ducken an/aus, unter Tische und Betten kriechen</span><kbd>Leertaste</kbd><span>Springen</span><kbd>E</kbd><span>Verstecken, Spind öffnen</span><kbd>F</kbd><span>Taschenlampe</span><kbd>Q / R</kbd><span>Fähigkeiten (Überlebender)</span><kbd>1–5</kbd><span>Fähigkeiten (Jäger, Infizierte)</span><kbd>Linksklick</kbd><span>Greifen (Jäger, Infizierte)</span><kbd>M</kbd><span>Mikrofon an/aus (online)</span><kbd>T halten</kbd><span>Team-Funk: dein Team hört dich überall</span><kbd>V</kbd><span>Kamera wechseln: Ego-Sicht oder Schulterblick</span><kbd>Esc</kbd><span>Pause</span></div>
+  <div class="keys"><kbd>W A S D</kbd><span>Bewegen</span><kbd>Maus</kbd><span>Umsehen (ins Bild klicken)</span><kbd>Shift</kbd><span>Sprinten (kostet Ausdauer)</span><kbd>C</kbd><span>Ducken an/aus, unter Tische und Betten kriechen</span><kbd>Leertaste</kbd><span>Springen</span><kbd>E</kbd><span>Verstecken, Spind öffnen, in Lüftungsschacht kriechen (Jäger: Schacht verriegeln)</span><kbd>F</kbd><span>Taschenlampe</span><kbd>Q / R</kbd><span>Fähigkeiten (Überlebender)</span><kbd>1–5</kbd><span>Fähigkeiten (Jäger, Infizierte)</span><kbd>Linksklick</kbd><span>Greifen (Jäger, Infizierte)</span><kbd>M</kbd><span>Mikrofon an/aus (online)</span><kbd>T halten</kbd><span>Team-Funk: dein Team hört dich überall</span><kbd>V</kbd><span>Kamera wechseln: Ego-Sicht oder Schulterblick</span><kbd>Esc</kbd><span>Pause</span></div>
   <h4>Handy</h4><p class="sub">Links ziehen zum Laufen, rechts wischen zum Umsehen. Knöpfe unten rechts.</p>
   <h4>Regeln</h4><p class="sub">Acht Überlebende, ein Jäger. Wer gefangen wird, ist sofort infiziert und jagt mit. Überlebt einer bis zum Ende, gewinnen die Überlebenden. Spinde, Tische, Betten und Vorhänge verstecken dich, aber kein Versteck ist sicher. Jäger hören Rennen, sehen Taschenlampen und durchsuchen Spinde.</p>`}
  else if(k==='cred'){h=`<h2>Credits</h2><p class="sub">PROJECT: HIDEOUT · Season 0 Prototyp</p><p>Konzept und Game Design: Efe Öztürk</p><p>Umsetzung, 3D-Welt, prozeduraler Sound und KI-Gegner: gebaut mit Claude</p><p class="sub">3D-Engine: three.js. Alle Texturen und Geräusche werden live im Browser erzeugt.</p>`}
@@ -1408,7 +1449,7 @@ function dropPeer(id){const p=NET.peers[id];if(!p)return;try{p.pc.close()}catch(
 function nsend(m,ev){if(!NET.on||!NET.ch)return;if(ev)m.u=NET.id+':'+(NET.seq++);const s=JSON.stringify(m);let fb=false;
  for(const mm of NET.members){if(mm.id===NET.id)continue;const p=NET.peers[mm.id];if(p&&p.dc&&p.dc.readyState==='open'){try{p.dc.send(s)}catch(e){fb=true}}else fb=true}
  if(fb&&(ev||NET.fbT<=0)){NET.ch.send({type:'broadcast',event:'g',payload:{m:s,from:NET.id}});if(!ev)NET.fbT=.22}}
-function flags(c){return (c.crouch?1:0)|(c.running?2:0)|(c.moving?4:0)|(c.flashOn?8:0)|(c.cloak>0?16:0)|((c.buffs.silent>0||c.pSil>0)?32:0)|(c.isMe&&VOICE.team?64:0)|(c.isMe&&VOICE.talking?128:0)}
+function flags(c){return (c.crouch?1:0)|(c.running?2:0)|(c.moving?4:0)|(c.flashOn?8:0)|(c.cloak>0?16:0)|((c.buffs.silent>0||c.pSil>0)?32:0)|(c.isMe&&VOICE.team?64:0)|(c.isMe&&VOICE.talking?128:0)|(c.vent?256:0)}
 function onMsg(m,from){
  if(Array.isArray(m)){const k=m[0];
   if(k==='p'){const p=NET.peers[from];if(p&&p.dc&&p.dc.readyState==='open')p.dc.send(JSON.stringify(['q',m[1]]));return}
@@ -1434,7 +1475,8 @@ function onMsg(m,from){
   case 'end':endMatch(m.w,1);break;
  }}
 function netApply(c,x,z,y,yaw,p,f,sp){if(c.tx===undefined){c.pos.set(x,0,z);c.yaw=yaw}
- if(NET.host&&!c.bot&&c.tx!==undefined&&Math.hypot(x-c.tx,z-c.tz)>6&&sp<0&&c.spotIdx<0){c.warn=(c.warn||0)+1;if(c.warn<20)return}c.warn=0;
+ const iv=!!(f&256),wasV=c.inVent;c.inVent=iv;
+ if(NET.host&&!c.bot&&c.tx!==undefined&&Math.hypot(x-c.tx,z-c.tz)>6&&sp<0&&c.spotIdx<0&&!iv&&!wasV){c.warn=(c.warn||0)+1;if(c.warn<20)return}c.warn=0;
  if(!Number.isFinite(x)||!Number.isFinite(z))return;c.tx=x;c.tz=z;c.ty=y||0;c.tyaw=yaw;c.pitch=p||0;c.crouch=!!(f&1);c.running=!!(f&2);c.flashOn=!!(f&8);c.cloak=f&16?.5:0;c.buffs.silent=f&32?1:0;c.teamTalk=!!(f&64);c.talking=!!(f&128);
  if(sp!==c.spotIdx){if(c.spot&&c.spot.occ===c)c.spot.occ=null;c.spot=sp>=0?spots[sp]||null:null;if(c.spot){c.spot.occ=c;if(c.spot.type==='locker'){c.spot.open=.6;if(me&&c.pos.distanceTo(me.pos)<15)AU.clank(new V3(c.spot.x,1,c.spot.z),.3)}}c.spotIdx=sp}}
 function remoteUpdate(c,dt){if(c.tx===undefined){animChar(c,dt);return}const ox=c.pos.x,oz=c.pos.z;
